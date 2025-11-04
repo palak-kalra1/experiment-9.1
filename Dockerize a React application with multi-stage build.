@@ -1,0 +1,32 @@
+import { execSync } from "child_process";
+import fs from "fs";
+
+const dockerfile = `
+# ---------- Stage 1: Build the React app ----------
+FROM node:18-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# ---------- Stage 2: Serve the built app ----------
+FROM nginx:alpine
+COPY --from=build /app/build /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+`;
+
+// Write Dockerfile
+fs.writeFileSync("Dockerfile", dockerfile);
+console.log("✅ Dockerfile created!");
+
+// Build Docker image
+console.log("🚀 Building Docker image...");
+execSync("docker build -t my-react-app .", { stdio: "inherit" });
+
+// Run Docker container
+console.log("🏃 Running Docker container...");
+execSync("docker run -d -p 3000:80 my-react-app", { stdio: "inherit" });
+
+console.log("🌐 React app is running at http://localhost:3000");
